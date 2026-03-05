@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Ergenekon Games</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;800&display=swap');
+
+  :root {
+    --bg: #060a0f;
+    --surface: #0d1520;
+    --surface2: #111d2e;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --accent4: #bf00ff;
+    --gold: #ffd700;
+    --text: #e8f4ff;
+    --muted: #4a6a8a;
+    --radius: 16px;
+    --glow: 0 0 20px rgba(0, 212, 255, 0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* ======= BACKGROUND ======= */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .bg-glow {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 30%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 70%, rgba(191, 0, 255, 0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 10%, rgba(255, 107, 53, 0.05) 0%, transparent 40%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ======= SCREENS ======= */
+  .screen {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .screen.active { display: flex; }
+
+  /* ======= MAIN MENU ======= */
+  #main-menu {
+    justify-content: center;
+    padding: 20px;
+    gap: 0;
+  }
+
+  .logo-wrap {
+    text-align: center;
+    margin-bottom: 8px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .logo-badge {
+    display: inline-block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.55rem, 2vw, 0.75rem);
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    padding: 4px 16px;
+    border-radius: 100px;
+    margin-bottom: 12px;
+    background: rgba(0, 212, 255, 0.05);
+  }
+
+  .logo-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2.2rem, 9vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -1px;
+    text-shadow: 0 0 40px rgba(0, 212, 255, 0.5), 0 0 80px rgba(0, 212, 255, 0.2);
+    position: relative;
+  }
+
+  .logo-title span {
+    color: var(--accent);
+  }
+
+  .logo-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* Decorative line */
+  .deco-line {
+    width: 120px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin: 20px auto;
+    animation: fadeIn 1s 0.3s ease both;
+  }
+
+  /* Game cards */
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 480px;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .game-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 20px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .game-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--card-glow);
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 20px;
+  }
+
+  .game-card:hover::before, .game-card:active::before { opacity: 1; }
+
+  .game-card:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--card-color);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 20px var(--card-shadow);
+  }
+
+  .game-card[data-game="puzzle"] {
+    --card-color: rgba(0, 212, 255, 0.6);
+    --card-glow: radial-gradient(circle at 50% 0%, rgba(0, 212, 255, 0.08), transparent 70%);
+    --card-shadow: rgba(0, 212, 255, 0.2);
+  }
+
+  .game-card[data-game="snake"] {
+    --card-color: rgba(57, 255, 20, 0.6);
+    --card-glow: radial-gradient(circle at 50% 0%, rgba(57, 255, 20, 0.08), transparent 70%);
+    --card-shadow: rgba(57, 255, 20, 0.2);
+  }
+
+  .game-card[data-game="coming1"] {
+    --card-color: rgba(255, 107, 53, 0.4);
+    --card-glow: radial-gradient(circle at 50% 0%, rgba(255, 107, 53, 0.06), transparent 70%);
+    --card-shadow: rgba(255, 107, 53, 0.15);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .game-card[data-game="coming2"] {
+    --card-color: rgba(191, 0, 255, 0.4);
+    --card-glow: radial-gradient(circle at 50% 0%, rgba(191, 0, 255, 0.06), transparent 70%);
+    --card-shadow: rgba(191, 0, 255, 0.15);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .card-icon {
+    font-size: 2.8rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 10px currentColor);
+  }
+
+  .card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+
+  .card-desc {
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .card-badge {
+    font-size: 0.6rem;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .badge-live { background: rgba(57, 255, 20, 0.15); color: var(--accent3); border: 1px solid rgba(57, 255, 20, 0.3); }
+  .badge-soon { background: rgba(255, 107, 53, 0.1); color: var(--accent2); border: 1px solid rgba(255, 107, 53, 0.2); }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ======= SHARED GAME HEADER ======= */
+  .game-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 520px;
+    padding: 14px 16px 8px;
+    flex-shrink: 0;
+  }
+
+  .top-home-btn {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: var(--muted);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .top-home-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .top-game-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .top-stat-wrap { display: flex; gap: 8px; }
+
+  .mini-stat {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    min-width: 60px;
+  }
+
+  .mini-stat .v {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .mini-stat .l {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  /* ======= PUZZLE GAME ======= */
+  #puzzle-screen {
+    padding: 0 12px 20px;
+    gap: 0;
+  }
+
+  .upload-area {
+    width: 100%;
+    max-width: 480px;
+    border: 2px dashed rgba(0, 212, 255, 0.3);
+    border-radius: var(--radius);
+    padding: 40px 24px;
+    text-align: center;
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 8px 0;
+  }
+
+  .upload-area:hover, .upload-area.drag-over {
+    border-color: var(--accent);
+    background: rgba(0, 212, 255, 0.04);
+    transform: scale(1.01);
+  }
+
+  .upload-icon { font-size: 3.5rem; margin-bottom: 12px; animation: float 3s ease-in-out infinite; }
+
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+  .upload-area h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; }
+  .upload-area p { color: var(--muted); font-size: 0.85rem; }
+  #file-input { display: none; }
+
+  .img-preview {
+    width: 100%;
+    max-width: 480px;
+    height: 160px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: none;
+    position: relative;
+    margin: 8px 0;
+  }
+
+  .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+  .img-preview .change-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 5px 10px;
+    background: rgba(0,0,0,0.75);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    color: white;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: 'Exo 2', sans-serif;
+  }
+
+  .difficulty-section { width: 100%; max-width: 480px; margin: 8px 0; }
+  .difficulty-section label {
+    display: block;
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .difficulty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .diff-btn {
+    padding: 12px 6px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .diff-btn span { display: block; font-size: 1.3rem; margin-bottom: 3px; }
+  .diff-btn[data-diff="easy"] { --c: var(--accent3); }
+  .diff-btn[data-diff="medium"] { --c: var(--gold); }
+  .diff-btn[data-diff="hard"] { --c: var(--accent2); }
+
+  .diff-btn.active, .diff-btn:hover {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, var(--surface));
+    color: var(--c);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--c) 25%, transparent);
+  }
+
+  .action-btn {
+    width: 100%;
+    max-width: 480px;
+    padding: 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--accent), rgba(0, 180, 220, 0.8));
+    color: #000;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+    margin: 8px 0;
+  }
+
+  .action-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 212, 255, 0.5);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: var(--surface);
+    color: var(--muted);
+    box-shadow: none;
+  }
+
+  /* Puzzle board */
+  .puzzle-play-area {
+    width: 100%;
+    max-width: 480px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .reference-wrap {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .reference-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid rgba(0, 212, 255, 0.4);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reference-thumb:hover { border-color: var(--accent); transform: scale(1.05); }
+  .reference-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .reference-hint { font-size: 0.75rem; color: var(--muted); }
+  .reference-hint strong { color: var(--text); }
+
+  .progress-wrap { width: 100%; }
+  .progress-bar-bg { background: var(--surface); border-radius: 100px; height: 6px; overflow: hidden; }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+  #puzzle-board {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2), 0 8px 40px rgba(0,0,0,0.6);
+    touch-action: none;
+    width: 100%;
+  }
+
+  .puzzle-piece {
+    position: absolute;
+    cursor: grab;
+    transition: box-shadow 0.1s, transform 0.1s;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(255,255,255,0.06);
+    user-select: none;
+  }
+
+  .puzzle-piece:hover { z-index: 100; box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.6); }
+  .puzzle-piece.dragging { z-index: 999; cursor: grabbing; transform: scale(1.06); box-shadow: 0 0 0 2px var(--accent), 0 8px 32px rgba(0,0,0,0.8); transition: none; }
+  .puzzle-piece.locked { cursor: default; box-shadow: inset 0 0 0 2px rgba(57, 255, 20, 0.3); }
+  .puzzle-piece.locked:hover { transform: none; box-shadow: inset 0 0 0 2px rgba(57, 255, 20, 0.3); }
+
+  /* ======= SNAKE GAME ======= */
+  #snake-screen {
+    align-items: center;
+    padding: 0 12px 20px;
+    gap: 0;
+  }
+
+  .snake-container {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  #snake-canvas {
+    border-radius: 12px;
+    border: 2px solid rgba(57, 255, 20, 0.2);
+    box-shadow: 0 0 30px rgba(57, 255, 20, 0.1), 0 8px 40px rgba(0,0,0,0.6);
+    display: block;
+    background: #070f07;
+    max-width: 100%;
+  }
+
+  .snake-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 56px);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .ctrl-btn {
+    background: var(--surface);
+    border: 1px solid rgba(57, 255, 20, 0.2);
+    border-radius: 12px;
+    color: var(--accent3);
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: all 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .ctrl-btn:active {
+    background: rgba(57, 255, 20, 0.1);
+    border-color: var(--accent3);
+    transform: scale(0.92);
+  }
+
+  .ctrl-up { grid-column: 2; grid-row: 1; }
+  .ctrl-left { grid-column: 1; grid-row: 2; }
+  .ctrl-down { grid-column: 2; grid-row: 2; }
+  .ctrl-right { grid-column: 3; grid-row: 2; }
+
+  .snake-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 15, 7, 0.88);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    z-index: 10;
+  }
+
+  .snake-overlay h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.4rem;
+    color: var(--accent3);
+    text-shadow: 0 0 20px var(--accent3);
+  }
+
+  .snake-overlay p { color: var(--muted); font-size: 0.85rem; }
+
+  .overlay-score {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+  }
+
+  .overlay-start-btn {
+    padding: 12px 32px;
+    border: 2px solid var(--accent3);
+    border-radius: 100px;
+    background: rgba(57, 255, 20, 0.1);
+    color: var(--accent3);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .overlay-start-btn:hover { background: rgba(57, 255, 20, 0.2); box-shadow: 0 0 20px rgba(57, 255, 20, 0.3); }
+
+  .snake-canvas-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* ======= WIN / GAME OVER SCREENS ======= */
+  #puzzle-win {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 40px 20px;
+    text-align: center;
+    max-width: 420px;
+    width: 100%;
+  }
+
+  .win-emoji { font-size: 4.5rem; animation: pop 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+
+  @keyframes pop {
+    0% { transform: scale(0) rotate(-15deg); }
+    60% { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  .win-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--gold), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .win-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .win-stat {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .win-stat .v { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: var(--gold); }
+  .win-stat .l { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .win-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+
+  .btn-ghost {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-ghost:hover { background: rgba(0, 212, 255, 0.08); border-color: var(--accent); }
+
+  /* Lightbox */
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 9998;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+  /* Confetti */
+  .confetti-piece {
+    position: fixed;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Responsive */
+  @media (max-height: 700px) {
+    .logo-title { font-size: 2rem; }
+    .games-grid { gap: 10px; }
+    .game-card { padding: 18px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- =================== MAIN MENU =================== -->
+<div id="main-menu" class="screen active">
+  <div class="logo-wrap">
+    <div class="logo-badge">⚡ GAME HUB</div>
+    <div class="logo-title">ERGE<span>NEKON</span></div>
+    <div style="font-family:'Orbitron',sans-serif; font-size:clamp(1rem,4vw,1.8rem); font-weight:700; letter-spacing:4px; color:var(--muted); margin-top:2px;">GAMES</div>
+    <div class="logo-sub">Oyununu seç, maceraya atıl</div>
+  </div>
+
+  <div class="deco-line"></div>
+
+  <div class="games-grid">
+    <div class="game-card" data-game="puzzle" onclick="openGame('puzzle')">
+      <div class="card-icon">🧩</div>
+      <div class="card-title">PUZZLE</div>
+      <div class="card-desc">Fotoğrafını yükle, parçalara böl</div>
+      <div class="card-badge badge-live">OYNA</div>
+    </div>
+
+    <div class="game-card" data-game="snake" onclick="openGame('snake')">
+      <div class="card-icon">🐍</div>
+      <div class="card-title">YILAN</div>
+      <div class="card-desc">Elmaları ye, büyü, hayatta kal</div>
+      <div class="card-badge badge-live">OYNA</div>
+    </div>
+
+    <div class="game-card" data-game="coming1">
+      <div class="card-icon">🎯</div>
+      <div class="card-title">YAKINDA</div>
+      <div class="card-desc">Yeni oyun geliyor...</div>
+      <div class="card-badge badge-soon">YAKINDA</div>
+    </div>
+
+    <div class="game-card" data-game="coming2">
+      <div class="card-icon">🚀</div>
+      <div class="card-title">YAKINDA</div>
+      <div class="card-desc">Yeni oyun geliyor...</div>
+      <div class="card-badge badge-soon">YAKINDA</div>
+    </div>
+  </div>
+
+  <div style="margin-top:24px; font-size:0.7rem; color:var(--muted); letter-spacing:2px; animation: fadeIn 1s 0.6s both;">
+    © 2025 ERGENEKON GAMES
+  </div>
+</div>
+
+<!-- =================== PUZZLE SCREEN =================== -->
+<div id="puzzle-screen" class="screen">
+  <div class="game-top-bar">
+    <button class="top-home-btn" onclick="goHome()">← Ana Menü</button>
+    <div class="top-game-title">PUZZLE</div>
+    <div class="top-stat-wrap">
+      <div class="mini-stat">
+        <div class="v" id="move-count">0</div>
+        <div class="l">Hamle</div>
+      </div>
+      <div class="mini-stat">
+        <div class="v" id="timer-display">00:00</div>
+        <div class="l">Süre</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload State -->
+  <div id="puzzle-setup" style="width:100%; max-width:480px; padding:0 4px; display:flex; flex-direction:column; gap:10px; align-items:center;">
+    <div class="upload-area" id="upload-area">
+      <div class="upload-icon">📷</div>
+      <h2>Fotoğraf Yükle</h2>
+      <p>Dokunun veya fotoğrafınızı sürükleyin</p>
+      <input type="file" id="file-input" accept="image/*" capture="environment">
+    </div>
+
+    <div class="img-preview" id="img-preview">
+      <img id="preview-img" src="" alt="">
+      <button class="change-btn" id="change-btn">✏️ Değiştir</button>
+    </div>
+
+    <div class="difficulty-section">
+      <label>Zorluk Seviyesi</label>
+      <div class="difficulty-grid">
+        <button class="diff-btn active" data-diff="easy" data-grid="3">
+          <span>😊</span>Kolay<br><small style="opacity:0.6">3×3</small>
+        </button>
+        <button class="diff-btn" data-diff="medium" data-grid="4">
+          <span>🤔</span>Orta<br><small style="opacity:0.6">4×4</small>
+        </button>
+        <button class="diff-btn" data-diff="hard" data-grid="5">
+          <span>🔥</span>Zor<br><small style="opacity:0.6">5×5</small>
+        </button>
+      </div>
+    </div>
+
+    <button class="action-btn" id="start-btn" disabled>PUZZLE BAŞLAT 🎮</button>
+  </div>
+
+  <!-- Play State -->
+  <div class="puzzle-play-area" id="puzzle-play-area">
+    <div class="reference-wrap">
+      <div class="reference-thumb" id="ref-thumb">
+        <img id="ref-img" src="" alt="Orijinal">
+      </div>
+      <div class="reference-hint">
+        <strong>İpucu:</strong> Orijinal fotoğrafa<br>bakmak için dokunun 👆
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <div class="progress-label">
+        <span id="progress-text">0 parça yerleşti</span>
+        <span id="progress-pct">0%</span>
+      </div>
+    </div>
+
+    <div id="puzzle-board"></div>
+  </div>
+
+  <!-- Win State -->
+  <div id="puzzle-win">
+    <div class="win-emoji">🎉</div>
+    <div class="win-title">TEBRİKLER!</div>
+    <p style="color:var(--muted)">Puzzle'ı başarıyla tamamladın!</p>
+    <div class="win-stats">
+      <div class="win-stat"><div class="v" id="win-moves">0</div><div class="l">Hamle</div></div>
+      <div class="win-stat"><div class="v" id="win-time">0:00</div><div class="l">Süre</div></div>
+    </div>
+    <div class="win-actions">
+      <button class="action-btn" onclick="startPuzzle()">🔄 Tekrar Oyna</button>
+      <button class="btn-ghost" onclick="resetPuzzle()">📷 Yeni Fotoğraf</button>
+      <button class="btn-ghost" onclick="goHome()">🏠 Ana Menü</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================== SNAKE SCREEN =================== -->
+<div id="snake-screen" class="screen">
+  <div class="game-top-bar">
+    <button class="top-home-btn" onclick="goHome(); stopSnake();">← Ana Menü</button>
+    <div class="top-game-title" style="color:var(--accent3);">YILAN</div>
+    <div class="top-stat-wrap">
+      <div class="mini-stat">
+        <div class="v" id="snake-score">0</div>
+        <div class="l">Skor</div>
+      </div>
+      <div class="mini-stat">
+        <div class="v" id="snake-best">0</div>
+        <div class="l">En İyi</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="snake-container">
+    <div class="snake-canvas-wrap">
+      <canvas id="snake-canvas"></canvas>
+      <div class="snake-overlay" id="snake-overlay" onclick="startSnake()">
+        <div id="snake-overlay-emoji" style="font-size:3rem;">🐍</div>
+        <h3 id="snake-overlay-title">YILAN OYUNU</h3>
+        <div class="overlay-score" id="snake-overlay-score" style="display:none;">0</div>
+        <p id="snake-overlay-sub">Elmaları ye, büyü! Kendine değme!</p>
+        <button class="overlay-start-btn" id="snake-start-label">BAŞLAT</button>
+      </div>
+    </div>
+
+    <!-- Mobile controls -->
+    <div class="snake-controls" id="snake-controls">
+      <button class="ctrl-btn ctrl-up" ontouchstart="snakeDir(0,-1)" onclick="snakeDir(0,-1)">▲</button>
+      <button class="ctrl-btn ctrl-left" ontouchstart="snakeDir(-1,0)" onclick="snakeDir(-1,0)">◀</button>
+      <button class="ctrl-btn ctrl-down" ontouchstart="snakeDir(0,1)" onclick="snakeDir(0,1)">▼</button>
+      <button class="ctrl-btn ctrl-right" ontouchstart="snakeDir(1,0)" onclick="snakeDir(1,0)">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+// =================== NAVIGATION ===================
+function openGame(game) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(game + '-screen').classList.add('active');
+  if (game === 'snake') initSnakeCanvas();
+}
+
+function goHome() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('main-menu').classList.add('active');
+  clearInterval(puzzleTimerInterval);
+}
+
+// =================== PUZZLE GAME ===================
+let imgSrc = null;
+let gridSize = 3;
+let puzzlePieces = [];
+let moves = 0;
+let puzzleTimerInterval = null;
+let puzzleSeconds = 0;
+let dragging = null;
+let dragOffX = 0, dragOffY = 0;
+let boardRect = null;
+let pieceSize = 0;
+let lockedCount = 0;
+
+const uploadArea = document.getElementById('upload-area');
+const fileInput = document.getElementById('file-input');
+const imgPreview = document.getElementById('img-preview');
+const previewImg = document.getElementById('preview-img');
+const startBtn = document.getElementById('start-btn');
+const board = document.getElementById('puzzle-board');
+const moveCountEl = document.getElementById('move-count');
+const timerEl = document.getElementById('timer-display');
+const progressFill = document.getElementById('progress-fill');
+const progressText = document.getElementById('progress-text');
+const progressPct = document.getElementById('progress-pct');
+
+uploadArea.addEventListener('click', () => fileInput.click());
+document.getElementById('change-btn').addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImage(f);
+});
+fileInput.addEventListener('change', e => { const f = e.target.files[0]; if (f) loadImage(f); });
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imgSrc = ev.target.result;
+    previewImg.src = imgSrc;
+    document.getElementById('ref-img').src = imgSrc;
+    document.getElementById('lightbox-img').src = imgSrc;
+    imgPreview.style.display = 'block';
+    uploadArea.style.display = 'none';
+    startBtn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    gridSize = parseInt(btn.dataset.grid);
+  });
+});
+
+startBtn.addEventListener('click', startPuzzle);
+document.getElementById('ref-thumb').addEventListener('click', () => document.getElementById('lightbox').classList.add('open'));
+
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+function resetPuzzle() {
+  clearInterval(puzzleTimerInterval);
+  document.getElementById('puzzle-win').style.display = 'none';
+  document.getElementById('puzzle-setup').style.display = 'flex';
+  document.getElementById('puzzle-play-area').style.display = 'none';
+  imgSrc = null;
+  startBtn.disabled = true;
+  imgPreview.style.display = 'none';
+  uploadArea.style.display = 'block';
+  fileInput.value = '';
+}
+
+function startPuzzle() {
+  document.getElementById('puzzle-win').style.display = 'none';
+  document.getElementById('puzzle-setup').style.display = 'none';
+  document.getElementById('puzzle-play-area').style.display = 'flex';
+  buildPuzzle();
+}
+
+function buildPuzzle() {
+  board.innerHTML = '';
+  puzzlePieces = [];
+  moves = 0;
+  lockedCount = 0;
+  puzzleSeconds = 0;
+  moveCountEl.textContent = '0';
+  timerEl.textContent = '00:00';
+  updateProgress();
+
+  clearInterval(puzzleTimerInterval);
+  puzzleTimerInterval = setInterval(() => {
+    puzzleSeconds++;
+    const m = String(Math.floor(puzzleSeconds / 60)).padStart(2, '0');
+    const s = String(puzzleSeconds % 60).padStart(2, '0');
+    timerEl.textContent = `${m}:${s}`;
+  }, 1000);
+
+  const maxW = Math.min(window.innerWidth - 32, 480);
+  const boardSize = maxW;
+  pieceSize = Math.floor(boardSize / gridSize);
+  const actualBoard = pieceSize * gridSize;
+  board.style.width = actualBoard + 'px';
+  board.style.height = actualBoard + 'px';
+
+  const total = gridSize * gridSize;
+  const positions = shuffleArr([...Array(total).keys()]);
+
+  for (let i = 0; i < total; i++) {
+    const col = i % gridSize;
+    const row = Math.floor(i / gridSize);
+    const piece = document.createElement('div');
+    piece.className = 'puzzle-piece';
+    piece.dataset.correct = i;
+    piece.style.width = pieceSize + 'px';
+    piece.style.height = pieceSize + 'px';
+    piece.style.backgroundImage = `url(${imgSrc})`;
+    piece.style.backgroundSize = `${actualBoard}px ${actualBoard}px`;
+    piece.style.backgroundPosition = `-${col * pieceSize}px -${row * pieceSize}px`;
+
+    const randIdx = positions[i];
+    const randCol = randIdx % gridSize;
+    const randRow = Math.floor(randIdx / gridSize);
+    piece.style.left = randCol * pieceSize + 'px';
+    piece.style.top = randRow * pieceSize + 'px';
+    piece.dataset.currentSlot = randIdx;
+
+    board.appendChild(piece);
+    puzzlePieces.push(piece);
+    piece.addEventListener('mousedown', onPieceDragStart);
+    piece.addEventListener('touchstart', onPieceDragStart, { passive: false });
+  }
+  checkAllLocked();
+}
+
+function shuffleArr(arr) {
+  let a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  if (a.every((v, i) => v === i)) { [a[0], a[1]] = [a[1], a[0]]; }
+  return a;
+}
+
+function onPieceDragStart(e) {
+  if (this.classList.contains('locked')) return;
+  e.preventDefault();
+  dragging = this;
+  boardRect = board.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  dragOffX = clientX - boardRect.left - parseInt(dragging.style.left);
+  dragOffY = clientY - boardRect.top - parseInt(dragging.style.top);
+  dragging.classList.add('dragging');
+  dragging.style.zIndex = 999;
+  document.addEventListener('mousemove', onPieceDragMove);
+  document.addEventListener('mouseup', onPieceDragEnd);
+  document.addEventListener('touchmove', onPieceDragMove, { passive: false });
+  document.addEventListener('touchend', onPieceDragEnd);
+}
+
+function onPieceDragMove(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  let x = clientX - boardRect.left - dragOffX;
+  let y = clientY - boardRect.top - dragOffY;
+  x = Math.max(0, Math.min(x, board.offsetWidth - pieceSize));
+  y = Math.max(0, Math.min(y, board.offsetHeight - pieceSize));
+  dragging.style.left = x + 'px';
+  dragging.style.top = y + 'px';
+}
+
+function onPieceDragEnd(e) {
+  if (!dragging) return;
+  dragging.classList.remove('dragging');
+  dragging.style.zIndex = '';
+  const x = parseInt(dragging.style.left);
+  const y = parseInt(dragging.style.top);
+  const snapCol = Math.max(0, Math.min(Math.round(x / pieceSize), gridSize - 1));
+  const snapRow = Math.max(0, Math.min(Math.round(y / pieceSize), gridSize - 1));
+  const targetSlot = snapRow * gridSize + snapCol;
+
+  const occupant = puzzlePieces.find(p => p !== dragging && parseInt(p.dataset.currentSlot) === targetSlot && !p.classList.contains('locked'));
+  if (occupant) {
+    const mySlot = parseInt(dragging.dataset.currentSlot);
+    occupant.style.left = (mySlot % gridSize) * pieceSize + 'px';
+    occupant.style.top = Math.floor(mySlot / gridSize) * pieceSize + 'px';
+    occupant.dataset.currentSlot = mySlot;
+    checkPieceLock(occupant);
+  }
+
+  dragging.style.left = snapCol * pieceSize + 'px';
+  dragging.style.top = snapRow * pieceSize + 'px';
+  dragging.dataset.currentSlot = targetSlot;
+  checkPieceLock(dragging);
+  moves++;
+  moveCountEl.textContent = moves;
+  dragging = null;
+  document.removeEventListener('mousemove', onPieceDragMove);
+  document.removeEventListener('mouseup', onPieceDragEnd);
+  document.removeEventListener('touchmove', onPieceDragMove);
+  document.removeEventListener('touchend', onPieceDragEnd);
+  checkAllLocked();
+}
+
+function checkPieceLock(piece) {
+  if (parseInt(piece.dataset.currentSlot) === parseInt(piece.dataset.correct)) {
+    if (!piece.classList.contains('locked')) {
+      piece.classList.add('locked');
+      lockedCount++;
+      updateProgress();
+      piece.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 200 });
+    }
+  }
+}
+
+function updateProgress() {
+  const total = gridSize * gridSize;
+  const pct = Math.round((lockedCount / total) * 100);
+  progressFill.style.width = pct + '%';
+  progressText.textContent = `${lockedCount} / ${total} parça yerleşti`;
+  progressPct.textContent = pct + '%';
+}
+
+function checkAllLocked() {
+  if (lockedCount === gridSize * gridSize) {
+    clearInterval(puzzleTimerInterval);
+    setTimeout(showPuzzleWin, 400);
+  }
+}
+
+function showPuzzleWin() {
+  document.getElementById('puzzle-play-area').style.display = 'none';
+  const win = document.getElementById('puzzle-win');
+  win.style.display = 'flex';
+  document.getElementById('win-moves').textContent = moves;
+  const m = String(Math.floor(puzzleSeconds / 60)).padStart(2, '0');
+  const s = String(puzzleSeconds % 60).padStart(2, '0');
+  document.getElementById('win-time').textContent = `${m}:${s}`;
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const colors = ['#00d4ff', '#ffd700', '#39ff14', '#ff6b35', '#bf00ff'];
+  for (let i = 0; i < 70; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.top = '-20px';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.width = (Math.random() * 8 + 5) + 'px';
+      c.style.height = (Math.random() * 8 + 5) + 'px';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      c.style.animationDuration = (Math.random() * 2 + 2) + 's';
+      c.style.animationDelay = Math.random() * 0.3 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }, i * 30);
+  }
+}
+
+// =================== SNAKE GAME ===================
+let snakeCanvas, snakeCtx;
+let snakeInterval = null;
+let snake = [];
+let snakeVelX = 1, snakeVelY = 0;
+let nextVelX = 1, nextVelY = 0;
+let food = {};
+let snakeScore = 0;
+let snakeBest = 0;
+let snakeRunning = false;
+let CELL = 20;
+let COLS = 20, ROWS = 20;
+
+function initSnakeCanvas() {
+  snakeCanvas = document.getElementById('snake-canvas');
+  snakeCtx = snakeCanvas.getContext('2d');
+  const maxW = Math.min(window.innerWidth - 32, 400);
+  COLS = Math.floor(maxW / CELL);
+  ROWS = Math.floor(Math.min(maxW, window.innerHeight * 0.45) / CELL);
+  COLS = Math.max(10, COLS);
+  ROWS = Math.max(10, ROWS);
+  snakeCanvas.width = COLS * CELL;
+  snakeCanvas.height = ROWS * CELL;
+  drawSnakeIdle();
+}
+
+function drawSnakeIdle() {
+  if (!snakeCtx) return;
+  snakeCtx.fillStyle = '#070f07';
+  snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+}
+
+function startSnake() {
+  if (snakeRunning) return;
+  snakeRunning = true;
+  snake = [
+    { x: 5, y: Math.floor(ROWS / 2) },
+    { x: 4, y: Math.floor(ROWS / 2) },
+    { x: 3, y: Math.floor(ROWS / 2) }
+  ];
+  snakeVelX = 1; snakeVelY = 0;
+  nextVelX = 1; nextVelY = 0;
+  snakeScore = 0;
+  document.getElementById('snake-score').textContent = '0';
+  document.getElementById('snake-overlay').style.display = 'none';
+  placeFood();
+  clearInterval(snakeInterval);
+  snakeInterval = setInterval(snakeTick, 130);
+}
+
+function stopSnake() {
+  clearInterval(snakeInterval);
+  snakeRunning = false;
+}
+
+function placeFood() {
+  let pos;
+  do {
+    pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+  } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  food = pos;
+}
+
+function snakeTick() {
+  snakeVelX = nextVelX;
+  snakeVelY = nextVelY;
+
+  const head = { x: snake[0].x + snakeVelX, y: snake[0].y + snakeVelY };
+
+  // Wall collision
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+    return gameOverSnake();
+  }
+
+  // Self collision
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    return gameOverSnake();
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    snakeScore += 10;
+    document.getElementById('snake-score').textContent = snakeScore;
+    if (snakeScore > snakeBest) {
+      snakeBest = snakeScore;
+      document.getElementById('snake-best').textContent = snakeBest;
+    }
+    placeFood();
+  } else {
+    snake.pop();
+  }
+
+  drawSnake();
+}
+
+function drawSnake() {
+  const ctx = snakeCtx;
+  const W = snakeCanvas.width;
+  const H = snakeCanvas.height;
+
+  // Background
+  ctx.fillStyle = '#070f07';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid dots
+  ctx.fillStyle = 'rgba(57,255,20,0.05)';
+  for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      ctx.fillRect(x * CELL + CELL/2 - 1, y * CELL + CELL/2 - 1, 2, 2);
+    }
+  }
+
+  // Food - parlak kırmızı elma (canvas ile çizilmiş)
+  const fx = food.x * CELL + CELL / 2;
+  const fy = food.y * CELL + CELL / 2;
+  const fr = CELL / 2 - 2;
+
+  // Dış parıltı (glow)
+  ctx.shadowColor = '#ff2200';
+  ctx.shadowBlur = 18;
+
+  // Elma gövdesi - radial gradient
+  const appleGrad = ctx.createRadialGradient(fx - fr * 0.3, fy - fr * 0.3, fr * 0.1, fx, fy, fr);
+  appleGrad.addColorStop(0, '#ff9999');
+  appleGrad.addColorStop(0.4, '#ff2200');
+  appleGrad.addColorStop(1, '#8b0000');
+  ctx.beginPath();
+  ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+  ctx.fillStyle = appleGrad;
+  ctx.fill();
+
+  // Parlak yansıma (highlight)
+  ctx.shadowBlur = 0;
+  const hlGrad = ctx.createRadialGradient(fx - fr * 0.35, fy - fr * 0.35, 0, fx - fr * 0.2, fy - fr * 0.2, fr * 0.55);
+  hlGrad.addColorStop(0, 'rgba(255,255,255,0.7)');
+  hlGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+  ctx.fillStyle = hlGrad;
+  ctx.fill();
+
+  // Sap
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#4a2800';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fx + 1, fy - fr);
+  ctx.quadraticCurveTo(fx + 5, fy - fr - 6, fx + 3, fy - fr - 8);
+  ctx.stroke();
+
+  // Yaprak
+  ctx.fillStyle = '#39ff14';
+  ctx.shadowColor = '#39ff14';
+  ctx.shadowBlur = 4;
+  ctx.beginPath();
+  ctx.ellipse(fx + 5, fy - fr - 4, 5, 3, Math.PI / 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Snake body
+  snake.forEach((seg, i) => {
+    const isHead = i === 0;
+    const t = i / snake.length;
+    const r = CELL - 2;
+    const x = seg.x * CELL + 1;
+    const y = seg.y * CELL + 1;
+
+    if (isHead) {
+      // Head glow
+      ctx.shadowColor = '#39ff14';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#39ff14';
+    } else {
+      ctx.shadowBlur = 0;
+      // Gradient from bright to dark green
+      const g = Math.floor(180 - t * 130);
+      ctx.fillStyle = `rgb(0, ${g}, 0)`;
+    }
+
+    // Rounded rect
+    const rc = 4;
+    ctx.beginPath();
+    ctx.moveTo(x + rc, y);
+    ctx.lineTo(x + r - rc, y);
+    ctx.quadraticCurveTo(x + r, y, x + r, y + rc);
+    ctx.lineTo(x + r, y + r - rc);
+    ctx.quadraticCurveTo(x + r, y + r, x + r - rc, y + r);
+    ctx.lineTo(x + rc, y + r);
+    ctx.quadraticCurveTo(x, y + r, x, y + r - rc);
+    ctx.lineTo(x, y + rc);
+    ctx.quadraticCurveTo(x, y, x + rc, y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eyes on head
+    if (isHead) {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#000';
+      const ex = snakeVelX !== 0 ? (snakeVelX > 0 ? 0.65 : 0.25) : 0.3;
+      const ey = snakeVelY !== 0 ? (snakeVelY > 0 ? 0.65 : 0.25) : 0.3;
+      const ex2 = snakeVelX !== 0 ? ex : 0.7;
+      const ey2 = snakeVelY !== 0 ? ey : 0.3;
+      ctx.beginPath();
+      ctx.arc(seg.x * CELL + CELL * ex, seg.y * CELL + CELL * ey, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (snakeVelX === 0) {
+        ctx.beginPath();
+        ctx.arc(seg.x * CELL + CELL * ex2, seg.y * CELL + CELL * ey2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+  ctx.shadowBlur = 0;
+}
+
+function gameOverSnake() {
+  clearInterval(snakeInterval);
+  snakeRunning = false;
+
+  const overlay = document.getElementById('snake-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('snake-overlay-emoji').textContent = '💀';
+  document.getElementById('snake-overlay-title').textContent = 'OYUN BİTTİ';
+  document.getElementById('snake-overlay-sub').textContent = snakeScore > 0 ? `Skorun: ${snakeScore} puan` : 'Daha dikkatli ol!';
+  const scoreEl = document.getElementById('snake-overlay-score');
+  scoreEl.textContent = snakeScore;
+  scoreEl.style.display = 'block';
+  document.getElementById('snake-start-label').textContent = 'TEKRAR OYNA';
+}
+
+function snakeDir(dx, dy) {
+  if (!snakeRunning) return;
+  // Prevent reversing
+  if (dx !== 0 && dx === -snakeVelX) return;
+  if (dy !== 0 && dy === -snakeVelY) return;
+  nextVelX = dx;
+  nextVelY = dy;
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  const map = {
+    ArrowUp: [0, -1], ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0]
+  };
+  if (map[e.key]) {
+    const [dx, dy] = map[e.key];
+    snakeDir(dx, dy);
+    e.preventDefault();
+  }
+});
+</script>
+</body>
+</html>
